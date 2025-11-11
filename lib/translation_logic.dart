@@ -7,7 +7,7 @@ import 'dart:developer' as developer;
 Future<String> performAdvancedTranslation(
     String sourceCode, String sourceLang, String targetLang) async {
 
-  final url = Uri.parse('https://api.llm7.io/v1/translation');
+  final url = Uri.parse('https://api.genai.dev/v1/translation');
   final headers = {
     'Content-Type': 'application/json',
     // Add any other necessary headers, like an API key.
