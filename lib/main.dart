@@ -7,6 +7,7 @@ import 'package:flutter_highlight/themes/a11y-dark.dart';
 import 'translation_logic.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(
     MultiProvider(
       providers: [
