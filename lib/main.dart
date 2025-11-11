@@ -7,7 +7,6 @@ import 'package:code_text_field/code_text_field.dart';
 import 'package:flutter_highlight/themes/a11y-dark.dart';
 import 'translation_logic.dart';
 import 'firebase_options.dart';
-import 'image_analyzer.dart'; // Import the new screen
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -138,9 +137,6 @@ class CodeTranslatorApp extends StatelessWidget {
           darkTheme: _buildTheme(Brightness.dark),
           themeMode: themeProvider.themeMode,
           home: const TranslatorScreen(),
-          routes: {
-            '/imageAnalyzer': (context) => const ImageAnalyzer(),
-          },
         );
       },
     );
@@ -193,11 +189,6 @@ class TranslatorScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Code Translator'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.image_search),
-            onPressed: () => Navigator.pushNamed(context, '/imageAnalyzer'),
-            tooltip: 'Image Analyzer',
-          ),
           IconButton(
             icon: const Icon(Icons.brightness_4),
             onPressed: () => Provider.of<ThemeProvider>(context, listen: false)
