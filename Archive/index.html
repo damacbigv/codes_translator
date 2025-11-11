@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Language Translator</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>↔️</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <!-- CodeMirror CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+    <!-- CodeMirror JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/go/go.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/basic/basic.min.js"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; margin: 0; background-color: #f4f7f9; }
+        .app-header { padding: 25px 20px; text-align: center; background: linear-gradient(135deg, #4a90e2, #50e3c2); color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .app-header h1 { margin: 0; font-size: 2.5em; font-weight: 600; text-shadow: 1px 1px 3px rgba(0,0,0,0.2); }
+        .app-header p { margin: 8px 0 0; font-size: 1.1em; opacity: 0.9; }
+        .container { display: flex; gap: 10px; max-width: 1400px; margin: 0 auto; align-items: flex-start; padding: 0 20px; box-sizing: border-box; }
+        .editor-pane { 
+            flex: 1; background: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); 
+            border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; 
+            min-height: 450px; 
+        }
+        .editor-header { padding: 10px 15px; background-color: #e0e6eb; border-bottom: 1px solid #ccc; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        select { padding: 5px 8px; border-radius: 4px; border: 1px solid #ccc; font-size: 1em; }
+        .swap-button-container { display: flex; align-items: center; padding-top: 50px; }
+        #swap-button {
+            padding: 10px 15px; font-size: 1.2em; cursor: pointer; border-radius: 50%;
+            border: 1px solid #ccc; background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .editor-content { flex-grow: 1; position: relative; font-size: 14px; }
+        .CodeMirror {
+            height: 100%;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .status-bar { margin-top: 15px; text-align: center; font-size: 0.9em; min-height: 20px; }
+        .error { color: red; }
+        .advanced-toggle { text-align: center; margin-bottom: 20px; }
+        .advanced-toggle label {
+            font-size: 0.95em;
+            color: #333;
+            cursor: pointer;
+        }
+        .editor-pane.lint-error {
+            border: 2px solid #e74c3c;
+        }
+        .app-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 8px 20px;
+            font-size: 0.85em;
+            display: flex;
+            justify-content: space-between;
+            box-shadow: 0 -2px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Responsive Design for smaller screens */
+        @media (max-width: 800px) {
+            .container {
+                flex-direction: column;
+                gap: 15px;
+                padding: 0 10px; /* Add some horizontal padding */
+            }
+
+            .swap-button-container {
+                padding: 10px 0;
+                justify-content: center;
+            }
+
+            #swap-button {
+                transform: rotate(90deg); /* Point arrows up/down */
+            }
+
+            .app-footer {
+                position: static; /* Un-fix the footer on small screens */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <h1>Code Translator</h1>
+        <p>Instantly translate code snippets between popular languages.</p>
+    </header>
+
+    <div class="advanced-toggle">
+        <label><input type="checkbox" id="advanced-mode-checkbox"> 🧠 Use Advanced LLM Translation</label>
+    </div>
+
+    <div class="container">
+        <!-- Editor A Pane (Source) -->
+        <div class="editor-pane" id="editor-pane-A">
+            <div class="editor-header">
+                <select id="langA">
+                    <option value="python" selected>Python</option>
+                    <option value="cpp">C++</option>
+                    <option value="go">GoLang</option>
+                    <option value="basic">BASIC</option>
+                </select>
+                <span id="statusA" class="status-indicator"></span>
+            </div>
+            <div class="editor-content">
+                <textarea id="editorA-target" class="code-textarea"></textarea>
+            </div>
+        </div>
+
+        <!-- Editor B Pane (Target) -->
+        <div class="swap-button-container">
+            <button id="swap-button" title="Swap languages" onclick="swapLanguages();">&leftrightarrow;</button>
+        </div>
+
+        <div class="editor-pane" id="editor-pane-B">
+            <div class="editor-header">
+                <select id="langB">
+                    <option value="cpp" selected>C++</option>
+                    <option value="python">Python</option>
+                    <option value="go">GoLang</option>
+                    <option value="basic">BASIC</option>
+                </select>
+                <span id="statusB" class="status-indicator"></span>
+            </div>
+            <div class="editor-content">
+                <textarea id="editorB-target" class="code-textarea"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar" id="global-status">
+        Ready.
+    </div>
+
+    <footer class="app-footer">
+        <span id="developer-name">Developed by: Valla V. Olliver III</span>
+        <span id="last-updated"></span>
+    </footer>
+
+
+    <script>
+        let translationTimeout;
+        let isUpdating = false; 
+        const DEBOUNCE_TIME = 200; 
+        const languageState = { A: 'python', B: 'cpp' }; // Track current language of each pane
+        const initialTextA = `print("Hello World!")\nx = 10`;
+
+        // --- DOM Elements ---
+        const langA = document.getElementById('langA');
+        const langB = document.getElementById('langB');
+        const globalStatus = document.getElementById('global-status');
+        const statusA = document.getElementById('statusA');
+        const statusB = document.getElementById('statusB');
+        const advancedModeCheckbox = document.getElementById('advanced-mode-checkbox');
+        const editorPaneA = document.getElementById('editor-pane-A');
+        const editorPaneB = document.getElementById('editor-pane-B');
+        const lastUpdatedElement = document.getElementById('last-updated');
+        let editorA, editorB; // Will be initialized as CodeMirror editors
+
+        const codeMirrorModeMap = {
+            python: 'python',
+            cpp: 'text/x-c++src',
+            go: 'go',
+            basic: 'text/x-basic'
+        };
+
+
+        // --- Conversion Functions (Identical Logic) ---
+
+        function pythonToCpp(pythonCode) {
+            let cppCode = pythonCode;
+            cppCode = cppCode.replace(/print\s*\((["'])(.*?)\1\)/g, 'std::cout << $1$2$1 << std::endl;');
+            cppCode = cppCode.replace(/^(\s*)(\w+)\s*=\s*(\d+)\s*$/gm, '$1int $2 = $3;');
+            if (cppCode.trim()) {
+                cppCode = `#include <iostream>\n\nint main() {\n${cppCode}\n\treturn 0;\n}`;
+            }
+            return cppCode;
+        }
+
+        function cppToPython(cppCode) {
+            let pythonCode = cppCode;
+            pythonCode = pythonCode.replace(/#include <iostream>\s*/g, '');
+            pythonCode = pythonCode.replace(/int main\s*\(\)\s*\{\s*/g, '');
+            pythonCode = pythonCode.replace(/return 0;\s*\}/g, '');
+            pythonCode = pythonCode.trim();
+            pythonCode = pythonCode.replace(/std::cout\s*<<\s*(.*?)\s*<<\s*std::endl;/g, 'print($1)');
+            pythonCode = pythonCode.replace(/int\s+(\w+)\s*=\s*(\d+);/g, '$1 = $2');
+            return pythonCode.trim();
+        }
+
+        function pythonToGo(pythonCode) {
+            let goCode = pythonCode;
+            goCode = goCode.replace(/print\s*\((.*?)\)/g, 'fmt.Println($1)');
+            goCode = goCode.replace(/^(\s*)(\w+)\s*=\s*(\d+)\s*$/gm, '$1$2 := $3');
+            if (goCode.trim()) {
+                goCode = `package main\n\nimport "fmt"\n\nfunc main() {\n${goCode}\n}`;
+            }
+            return goCode;
+        }
+
+        function goToPython(goCode) {
+            let pythonCode = goCode;
+            pythonCode = pythonCode.replace(/package main\s*/g, '');
+            pythonCode = pythonCode.replace(/import "fmt"\s*/g, '');
+            pythonCode = pythonCode.replace(/func main\s*\(\)\s*\{\s*/g, '');
+            pythonCode = pythonCode.replace(/\s*\}\s*$/g, '');
+            pythonCode = pythonCode.trim();
+            pythonCode = pythonCode.replace(/fmt\.Println\((.*?)\)/g, 'print($1)');
+            pythonCode = pythonCode.replace(/(\w+)\s*:=\s*(\d+)/g, '$1 = $2');
+            return pythonCode.trim();
+        }
+
+        function pythonToBasic(pythonCode) {
+            let basicCode = pythonCode;
+            basicCode = basicCode.replace(/print\s*\((.*?)\)/g, 'PRINT $1');
+            basicCode = basicCode.replace(/^(\s*)(\w+)\s*=\s*(\d+)\s*$/gm, '$1LET $2 = $3');
+            return basicCode;
+        }
+
+        function basicToPython(basicCode) {
+            let pythonCode = basicCode;
+            pythonCode = pythonCode.replace(/PRINT\s+(.*)/gi, 'print($1)');
+            pythonCode = pythonCode.replace(/LET\s+(\w+)\s*=\s*(\d+)/gi, (match, varName, val) => `${varName.toLowerCase()} = ${val}`);
+            return pythonCode.trim();
+        }
+
+        function cppToGo(cppCode) {
+            const pythonIntermediate = cppToPython(cppCode);
+            return pythonToGo(pythonIntermediate);
+        }
+
+        function goToCpp(goCode) {
+            const pythonIntermediate = goToPython(goCode);
+            return pythonToCpp(pythonIntermediate);
+        }
+
+        function cppToBasic(cppCode) {
+            const pythonIntermediate = cppToPython(cppCode);
+            return pythonToBasic(pythonIntermediate);
+        }
+
+        function basicToCpp(basicCode) {
+            const pythonIntermediate = basicToPython(basicCode);
+            return pythonToCpp(pythonIntermediate);
+        }
+
+        function goToBasic(goCode) {
+            const pythonIntermediate = goToPython(goCode);
+            return pythonToBasic(pythonIntermediate);
+        }
+
+        function basicToGo(basicCode) {
+            const pythonIntermediate = basicToPython(basicCode);
+            return pythonToGo(pythonIntermediate);
+        }
+
+        function conversionNotImplemented(sourceLang, targetLang) {
+            return `// Translation not implemented for ${sourceLang} to ${targetLang}. \n// Only Python ↔ C++ is supported without a server.`;
+        }
+        
+        const ConversionMatrix = {
+            'python_to_cpp': pythonToCpp,
+            'cpp_to_python': cppToPython,
+            'python_to_go': pythonToGo,
+            'go_to_python': goToPython,
+            'python_to_basic': pythonToBasic,
+            'basic_to_python': basicToPython,
+            'cpp_to_go': cppToGo,
+            'go_to_cpp': goToCpp,
+            'cpp_to_basic': cppToBasic,
+            'basic_to_cpp': basicToCpp,
+            'go_to_basic': goToBasic,
+            'basic_to_go': basicToGo,
+        };
+
+        // --- Controller Functions ---
+
+        async function performAdvancedTranslation(sourceCode, sourceLang, targetLang) {
+            const API_URL = 'https://api.llm7.io/v1/chat/completions';
+
+            const prompt = `Translate the following ${sourceLang} code to ${targetLang}. Only provide the raw code as the output, without any explanation, comments, or markdown formatting like \`\`\`.`;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer unused', // As per the llm7.io example
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        "model": "mistral-small-3.1-24b-instruct-2503", // From the example
+                        "messages": [
+                            { "role": "system", "content": prompt },
+                            { "role": "user", "content": sourceCode }
+                        ],
+                        "temperature": 0.1, // Lower temperature for more deterministic code translation
+                        "max_tokens": 2048
+                    }),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || `HTTP error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                let translatedCode = data.choices[0].message.content;
+                translatedCode = translatedCode.replace(/^```[\w\s]*\n|```$/g, '');
+                return translatedCode.trim();
+
+            } catch (error) {
+                console.error("Advanced translation error:", error);
+                throw new Error(`Advanced translation failed: ${error.message}`);
+            }
+        }
+
+        async function performTranslation(sourceCode, sourceLang, targetLang) {
+            if (advancedModeCheckbox.checked) {
+                return await performAdvancedTranslation(sourceCode, sourceLang, targetLang);
+            }
+
+            const key = `${sourceLang}_to_${targetLang}`;
+            const translationFunction = ConversionMatrix[key];
+
+            return translationFunction ? translationFunction(sourceCode) : conversionNotImplemented(sourceLang, targetLang);
+        }
+
+        function debounce(func) {
+            clearTimeout(translationTimeout);
+            const delay = advancedModeCheckbox.checked ? 5000 : DEBOUNCE_TIME;
+            translationTimeout = setTimeout(func, delay);
+        }
+
+        function swapLanguages() {
+            if (isUpdating) return;
+            isUpdating = true;
+
+            // Swap language selections
+            const tempLang = langA.value;
+            langA.value = langB.value;
+            langB.value = tempLang;
+
+            // Swap editor content
+            const tempCode = editorA.getValue();
+            editorA.setValue(editorB.getValue());
+            editorB.setValue(tempCode);
+
+            // Since we swapped content, roles are also swapped. Re-label them.
+            const currentSourceKey = statusA.textContent === 'Source' ? 'B' : 'A';
+            updateStatusLabels(currentSourceKey);
+
+            // Update language state and editor modes
+            languageState = { A: langA.value, B: langB.value };
+            editorA.setOption('mode', codeMirrorModeMap[langA.value]);
+            editorB.setOption('mode', codeMirrorModeMap[langB.value]);
+
+            isUpdating = false;
+        }
+
+        async function translateInPlace(editorKey) {
+            if (isUpdating) return;
+            isUpdating = true;
+            globalStatus.classList.remove('error');
+
+            const editor = (editorKey === 'A') ? editorA : editorB;
+            const langSelector = (editorKey === 'A') ? langA : langB;
+
+            const sourceLang = languageState[editorKey]; // The language BEFORE the change
+            const targetLang = langSelector.value;     // The new language
+            const sourceCode = editor.getValue();
+
+            globalStatus.textContent = `Performing in-place conversion: ${sourceLang} -> ${targetLang}...`;
+
+            try {
+                const translated = await performTranslation(sourceCode, sourceLang, targetLang);
+                editor.setValue(translated);
+                editor.setOption('mode', codeMirrorModeMap[targetLang]);
+                updateFooterDate();
+                languageState[editorKey] = targetLang; // Update the state to the new language
+                globalStatus.textContent = 'In-place conversion successful.';
+            } catch (error) {
+                globalStatus.textContent = `Runtime Error during conversion: ${error.message}`;
+                globalStatus.classList.add('error');
+            } finally {
+                isUpdating = false;
+            }
+        }
+
+        async function translate(sourceKey) {
+            if (isUpdating) return; 
+            isUpdating = true; 
+            globalStatus.classList.remove('error');
+
+            const sourceLang = (sourceKey === 'A') ? langA.value : langB.value;
+            const targetLang = (sourceKey === 'A') ? langB.value : langA.value;
+            
+            const sourceElement = (sourceKey === 'A') ? editorA : editorB;
+            const targetElement = (sourceKey === 'A') ? editorB : editorA;
+            
+            const currentSourceCode = sourceElement.getValue();
+
+            updateStatusLabels(sourceKey);
+
+            globalStatus.textContent = `Performing conversion: ${sourceLang} -> ${targetLang}...`;
+            
+            try {
+                // Update language state when translation happens
+                languageState.A = langA.value;
+                languageState.B = langB.value;
+                const translated = await performTranslation(currentSourceCode, sourceLang, targetLang); 
+
+                // Temporarily detach the event listener to prevent a feedback loop
+                const targetHandler = (sourceKey === 'A') ? handleBInput : handleAInput;
+                targetElement.off('change', targetHandler);
+                
+                updateFooterDate();
+                // Update target element value
+                targetElement.setValue(translated);
+                // Re-attach the event listener
+                targetElement.on('change', targetHandler);
+
+                globalStatus.textContent = 'Conversion successful (if supported).';
+            } catch (error) {
+                globalStatus.textContent = `Runtime Error during conversion: ${error.message}`;
+                globalStatus.classList.add('error');
+            } finally {
+                isUpdating = false; 
+            }
+        }
+
+        function updateStatusLabels(sourceKey) {
+            if (sourceKey === 'A') {
+                statusA.textContent = 'Source';
+                statusB.textContent = 'Target';
+            } else {
+                statusA.textContent = 'Target';
+                statusB.textContent = 'Source';
+            }
+        }
+
+        function updateFooterDate() {
+            if (!lastUpdatedElement) return;
+            const now = new Date();
+            const formattedDate = now.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+            lastUpdatedElement.textContent = `Last Change: ${formattedDate}`;
+        }
+
+
+        // --- Event Handlers ---
+        
+        function handleAInput() { debounce(() => translate('A')); }
+        function handleBInput() { debounce(() => translate('B')); }
+        
+        // --- Initialization ---
+
+        function setupLanguageChangeHandlers() {
+            // When a dropdown gets focus, store its current language
+            langA.addEventListener('focus', () => languageState.A = langA.value);
+            langB.addEventListener('focus', () => languageState.B = langB.value);
+
+            // When the language changes, perform an in-place translation
+            langA.addEventListener('change', () => translateInPlace('A'));
+            langB.addEventListener('change', () => translateInPlace('B'));
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const editorOptions = {
+                lineNumbers: true,
+                theme: 'material-darker',
+                tabSize: 4,
+                indentWithTabs: true
+            };
+
+            editorA = CodeMirror.fromTextArea(document.getElementById('editorA-target'), {
+                ...editorOptions,
+                mode: codeMirrorModeMap[langA.value]
+            });
+
+            editorB = CodeMirror.fromTextArea(document.getElementById('editorB-target'), {
+                ...editorOptions,
+                mode: codeMirrorModeMap[langB.value]
+            });
+
+            // Set initial value
+            editorA.setValue(initialTextA);
+
+            // Attach input listeners for real-time updates
+            editorA.on('change', handleAInput);
+            editorB.on('change', handleBInput);
+
+            // Attach handlers for in-place translation on language change
+            setupLanguageChangeHandlers();
+            
+            // Initial synchronization
+            updateFooterDate();
+            debounce(() => translate('A'));
+        });
+    </script>
+</body>
+</html>
