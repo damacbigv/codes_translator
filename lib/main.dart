@@ -300,8 +300,7 @@ class EditorPane extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(
-            height: 400,
+          Expanded(
             child: CodeField(
               controller: controller,
               textStyle: GoogleFonts.firaCode(),
