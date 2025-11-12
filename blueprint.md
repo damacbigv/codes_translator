@@ -2,26 +2,30 @@
 
 ## Overview
 
-This document outlines the architecture, design, and features of the Code Translator application.
+This document outlines the architecture, design, and features of the Code Translator application. The application provides a seamless experience for translating code snippets between different programming languages on both Web and Android platforms.
 
-## Current State
+## Core Features
 
-- **UI:** A Flutter application with a main screen containing text fields for input and output, language selection dropdowns, and a "Translate" button.
-- **Functionality:** The application translates code from one programming language to another.
-- **Platform:** The application is intended to run on both Android and Web platforms.
-- **Issue:** The web version of the application is currently non-functional due to a CORS (Cross-Origin Resource Sharing) policy error. The translation API does not send the required headers to allow requests from the web browser.
+-   **Dual Editor Layout:** A responsive UI that shows two code editors side-by-side on wide screens and stacked vertically on narrow screens.
+-   **Multi-language Support:** Dropdown menus allow users to select from a list of source and target languages (Python, C++, Go, Basic).
+-   **Real-time Translation:** The application automatically translates the code as the user types, with a short debounce timer to prevent excessive API calls.
+-   **Language Swap:** A dedicated button allows users to quickly swap the source and target languages and code.
+-   **Cross-Platform:** A single codebase supports both Web and Android, with a consistent user interface.
+-   **Theming:** Includes a dark/light mode toggle for user preference.
 
-## Plan
+## Architecture
 
-1.  **Create a Backend Proxy:** To resolve the CORS issue for the web app, I will create a simple backend proxy server. This server will run on the same origin as the web application, receive translation requests, and forward them to the external translation API. This approach bypasses the browser's CORS restrictions.
-2.  **Conditional Logic in Flutter:** I will modify the Flutter application to use this new proxy when running on the web. The Android application will continue to communicate directly with the translation API to avoid any unnecessary changes or performance overhead.
-3.  **Server Configuration:** I will use the Firebase MCP (Modular Cloud Platform) to configure and run the backend proxy.
-4.  **Update Documentation:** I will update this blueprint to reflect the new architecture.
+-   **Frontend:** Built with Flutter.
+-   **State Management:** `provider` is used for managing application state, including theme and translation data.
+-   **Translation API:** A unified, third-party generative AI API (`https://api.llm7.io/v1/chat/completions`) is used for code translation on all platforms.
+-   **UI Components:**
+    -   `code_text_field` for syntax-highlighted code editors.
+    -   `google_fonts` for custom typography.
 
-## Update (2025-11-12)
+## Milestones
 
-- **Correction:** A backend proxy is not needed. The web app can use a different, client-side friendly API endpoint for translation.
-- **Implementation:** The `translation_logic.dart` file has been updated to use a conditional approach. The app now checks if it's running on the web (`kIsWeb`).
-    - If `kIsWeb` is true, it calls a new private function `_performClientSideTranslation` which uses the `https://api.llm7.io/v1/chat/completions` endpoint.
-    - Otherwise, it calls the original `_performServerSideTranslation` function for the Android build.
-- **Result:** This change resolves the CORS error on the web without impacting the native Android functionality.
+### v1.0-stable (2025-11-12)
+
+-   **Stable Release:** This version marks the first stable release of the Code Translator application.
+-   **Cross-Platform Consistency:** The application is fully functional on both Web and Android platforms, with a consistent user interface and a unified translation logic that resolves all previous platform-specific issues (CORS on web, layout errors on Android).
+-   **Git Tag:** This milestone is tagged in the Git repository as `v1.0-stable` to allow for easy reversion to this stable state.
