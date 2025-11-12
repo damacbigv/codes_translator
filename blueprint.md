@@ -1,27 +1,27 @@
-
 # Project Blueprint
 
 ## Overview
 
-This document outlines the plan for developing a Flutter application with image description capabilities using generative AI.
+This document outlines the architecture, design, and features of the Code Translator application.
 
-## Current Goal
+## Current State
 
-The immediate goal is to implement a feature that allows users to select an image from their device and have the application generate a textual description of that image.
+- **UI:** A Flutter application with a main screen containing text fields for input and output, language selection dropdowns, and a "Translate" button.
+- **Functionality:** The application translates code from one programming language to another.
+- **Platform:** The application is intended to run on both Android and Web platforms.
+- **Issue:** The web version of the application is currently non-functional due to a CORS (Cross-Origin Resource Sharing) policy error. The translation API does not send the required headers to allow requests from the web browser.
 
 ## Plan
 
-1. **Image Selection:**
-   - Integrate the `image_picker` package to enable users to select images from their device's gallery.
-   - Create a user interface with a button to trigger the image selection process.
-   - Display the selected image in the UI.
+1.  **Create a Backend Proxy:** To resolve the CORS issue for the web app, I will create a simple backend proxy server. This server will run on the same origin as the web application, receive translation requests, and forward them to the external translation API. This approach bypasses the browser's CORS restrictions.
+2.  **Conditional Logic in Flutter:** I will modify the Flutter application to use this new proxy when running on the web. The Android application will continue to communicate directly with the translation API to avoid any unnecessary changes or performance overhead.
+3.  **Server Configuration:** I will use the Firebase MCP (Modular Cloud Platform) to configure and run the backend proxy.
+4.  **Update Documentation:** I will update this blueprint to reflect the new architecture.
 
-2. **Generative AI Integration:**
-   - Utilize the `firebase_ai` package to access the Gemini model for image description.
-   - Implement the `analyzeImage` function to send the image data and a text prompt to the Gemini Vision model.
-   - Display the generated description in the UI.
+## Update (2025-11-12)
 
-3. **User Interface:**
-   - Create a simple and intuitive user interface to guide the user through the process.
-   - Include a button to select an image, a view to display the selected image, and a text area to show the generated description.
-   - Provide feedback to the user during the image analysis process (e.g., a loading indicator).
+- **Correction:** A backend proxy is not needed. The web app can use a different, client-side friendly API endpoint for translation.
+- **Implementation:** The `translation_logic.dart` file has been updated to use a conditional approach. The app now checks if it's running on the web (`kIsWeb`).
+    - If `kIsWeb` is true, it calls a new private function `_performClientSideTranslation` which uses the `https://api.llm7.io/v1/chat/completions` endpoint.
+    - Otherwise, it calls the original `_performServerSideTranslation` function for the Android build.
+- **Result:** This change resolves the CORS error on the web without impacting the native Android functionality.

@@ -1,9 +1,12 @@
+
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:code_text_field/code_text_field.dart';
 import 'package:flutter_highlight/themes/a11y-dark.dart';
+import 'package:http/http.dart' as http;
 import 'translation_logic.dart';
 
 void main() {
@@ -93,6 +96,12 @@ class CodeTranslatorProvider with ChangeNotifier {
     final sourceController = (sourceKey == 'A') ? _controllerA : _controllerB;
     final targetController = (sourceKey == 'A') ? _controllerB : _controllerA;
 
+    if (sourceController.text.trim().isEmpty) {
+      _status = 'Ready.';
+      notifyListeners();
+      return;
+    }
+
     _status = 'Translating...';
     notifyListeners();
 
@@ -102,8 +111,14 @@ class CodeTranslatorProvider with ChangeNotifier {
 
       targetController.text = translatedCode;
       _status = 'Translation successful.';
-    } catch (e) {
-      _status = 'Error: $e';
+    } on http.ClientException {
+      if (kIsWeb) {
+        _status = 'Error: CORS policy blocks web translation. Please use the Android app.';
+      } else {
+        _status = 'Error: Network request failed.';
+      }
+    } catch (_) {
+      _status = 'Error: An unexpected error occurred.';
     }
     notifyListeners();
   }
@@ -248,15 +263,22 @@ class _NarrowLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<CodeTranslatorProvider>(context);
+    final screenHeight = MediaQuery.of(context).size.height;
     return SingleChildScrollView(
       child: Column(
         children: [
-          const EditorPane(editorKey: 'A'),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: screenHeight * 0.4),
+            child: const EditorPane(editorKey: 'A'),
+          ),
           IconButton(
             icon: const Icon(Icons.swap_vert, size: 30),
             onPressed: provider.swapLanguages,
           ),
-          const EditorPane(editorKey: 'B'),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: screenHeight * 0.4),
+            child: const EditorPane(editorKey: 'B'),
+          ),
         ],
       ),
     );
